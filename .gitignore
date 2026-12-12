@@ -6,3 +6,7 @@ build/
 .pytest_cache/
 .ruff_cache/
 .env
+
+# what demo/record_demo.py and render_demo.py write next to demo.wav
+demo.ass
+events.json

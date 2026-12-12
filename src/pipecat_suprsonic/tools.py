@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 from loguru import logger
 from pipecat.services.llm_service import FunctionCallParams
 
 from pipecat_suprsonic._client import DEFAULT_BASE_URL, SuprsonicError, resolve_api_key, suprsonic_post
+
+if TYPE_CHECKING:
+    from pipecat.adapters.llm.schemas.direct_function import DirectFunction
+    from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 
 TOOL_NAMES = ("web_search", "find_places", "read_web_page", "lookup_company", "verify_email")
 
@@ -61,11 +65,11 @@ class SuprsonicTools:
         self._timeout_secs = timeout_secs
 
     @property
-    def functions(self) -> list[Callable]:
+    def functions(self) -> list[FunctionSchema | DirectFunction]:
         """Every tool, as direct functions for ``LLMContext(tools=...)``."""
         return self.select(*TOOL_NAMES)
 
-    def select(self, *names: str) -> list[Callable]:
+    def select(self, *names: str) -> list[FunctionSchema | DirectFunction]:
         """Some of the tools, by name.
 
         Args:

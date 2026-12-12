@@ -2,11 +2,15 @@
 
 [Suprsonic](https://suprsonic.ai/integrations/pipecat?utm_source=pypi&utm_medium=pipecat&utm_campaign=readme) services for [Pipecat](https://github.com/pipecat-ai/pipecat) voice agents, on one API key:
 
-- **`SuprsonicSTTService`**: speech-to-text. Each speech segment the pipeline's VAD detects is transcribed by Suprsonic (Deepgram underneath), with transcripts under 50% confidence dropped.
+- **`SuprsonicSTTService`**: speech-to-text. Each speech segment the pipeline's VAD detects is transcribed by Suprsonic (Deepgram underneath); a segment without speech yields nothing, and `min_confidence` can drop unsure transcripts in noisy audio.
 - **`SuprsonicHttpTTSService`**: text-to-speech. Raw 16-bit PCM from Deepgram Aura voices, with ElevenLabs as the fallback when Deepgram fails.
 - **`SuprsonicTools`**: live web data the agent's LLM can call mid-conversation: `web_search` (a short answer with its sources), `find_places` (Google Maps places with address, rating, phone and hours), `read_web_page`, `lookup_company` and `verify_email`.
 
 This integration is built and maintained by Suprsonic, the company behind the API (support@suprsonic.ai).
+
+## Demo
+
+[A 39-second uncut recording](https://github.com/founden-bot/pipecat-suprsonic/blob/main/demo/demo.mp4) of the pipeline below: a caller asks for a coffee place near Dam Square, the bot calls `find_places` and answers, and the caller talks over the answer, so the bot stops, listens and answers the shorter question. `demo/record_demo.py` recorded it (a scripted caller on a virtual real-time transport) and `demo/render_demo.py` drew every caption from the pipeline's own events.
 
 ## Installation
 
@@ -22,9 +26,13 @@ A Suprsonic API key: get one with free credits at [suprsonic.ai/get-api-key](htt
 
 ```python
 import aiohttp
+from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.processors.aggregators.llm_response_universal import (
+    LLMContextAggregatorPair,
+    LLMUserAggregatorParams,
+)
 from pipecat.services.openai.llm import OpenAILLMService
 
 from pipecat_suprsonic import SuprsonicHttpTTSService, SuprsonicSTTService, SuprsonicTools
@@ -39,17 +47,22 @@ async with aiohttp.ClientSession() as session:
 
     llm = OpenAILLMService(api_key="...")
     context = LLMContext(tools=tools.functions)  # or tools.select("web_search", "find_places")
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+    # The STT transcribes each spoken segment, so the VAD that cuts them is required.
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
+        context, user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer())
+    )
 
-    pipeline = Pipeline([
-        transport.input(),
-        stt,
-        user_aggregator,
-        llm,
-        tts,
-        transport.output(),
-        assistant_aggregator,
-    ])
+    pipeline = Pipeline(
+        [
+            transport.input(),
+            stt,
+            user_aggregator,
+            llm,
+            tts,
+            transport.output(),
+            assistant_aggregator,
+        ]
+    )
 ```
 
 Each service also works on its own, beside other providers' services.

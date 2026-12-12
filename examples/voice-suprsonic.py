@@ -23,15 +23,16 @@ import os
 import aiohttp
 from dotenv import load_dotenv
 from loguru import logger
+from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker, ProcessorUnusablePolicy
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair, LLMUserAggregatorParams
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.openai.llm import OpenAILLMService
-from pipecat.transports.base_transport import BaseTransport
+from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.workers.runner import WorkerRunner
 
 from pipecat_suprsonic import SuprsonicHttpTTSService, SuprsonicSTTService, SuprsonicTools
@@ -70,7 +71,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
             await tts.queue_frame(TTSSpeakFrame("Let me check."))
 
         context = LLMContext(tools=tools.functions)
-        user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+        # SuprsonicSTTService transcribes each spoken segment, so the VAD that cuts them is required.
+        user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
+            context, user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer())
+        )
 
         pipeline = Pipeline(
             [
@@ -110,7 +114,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    transport = await create_transport(runner_args)
+    transport_params = {
+        "webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True),
+    }
+    transport = await create_transport(runner_args, transport_params)
     await run_bot(transport, runner_args)
 
 

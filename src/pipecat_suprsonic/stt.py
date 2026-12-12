@@ -18,7 +18,9 @@ from pipecat.utils.tracing.service_decorators import traced_stt
 from pipecat_suprsonic._client import DEFAULT_BASE_URL, SuprsonicError, resolve_api_key, suprsonic_post
 
 # Pipecat's guidance for community STT services: drop transcripts the model itself is unsure of.
-MIN_CONFIDENCE = 0.5
+
+# How Suprsonic begins its answer to audio that holds no speech (every transcription provider answers it the same way).
+NO_SPEECH = "No speech was found"
 
 
 @dataclass
@@ -35,7 +37,7 @@ class SuprsonicSTTService(SegmentedSTTService):
 
     The pipeline's VAD cuts the user's speech into segments; each segment is sent as WAV to Suprsonic's
     speech-to-text API (``POST /v1/speech/transcribe``, Deepgram underneath), and its transcript is pushed as a
-    ``TranscriptionFrame``. Transcripts below 50% confidence are dropped. The same Suprsonic key also pays for
+    ``TranscriptionFrame``. A segment without speech yields nothing. The same Suprsonic key also pays for
     text-to-speech (:class:`SuprsonicHttpTTSService`) and for the tools of :class:`SuprsonicTools`.
 
     Example::
@@ -53,6 +55,7 @@ class SuprsonicSTTService(SegmentedSTTService):
         base_url: str = DEFAULT_BASE_URL,
         sample_rate: int | None = None,
         timeout_secs: float = 30.0,
+        min_confidence: float | None = None,
         settings: Settings | None = None,
         **kwargs,
     ):
@@ -64,6 +67,8 @@ class SuprsonicSTTService(SegmentedSTTService):
             base_url: Suprsonic API base URL.
             sample_rate: Input sample rate in Hz. If None, uses the pipeline's rate.
             timeout_secs: Seconds to wait for one segment's transcript.
+            min_confidence: Drop transcripts Deepgram is less sure of than this (0 to 1). Off by default: a short
+                segment holding one name ("Notion") can be right at 0.4, so set it only for noisy audio.
             settings: Runtime-updatable settings (the language).
             **kwargs: Additional arguments passed to SegmentedSTTService.
         """
@@ -77,6 +82,7 @@ class SuprsonicSTTService(SegmentedSTTService):
         self._session = aiohttp_session
         self._base_url = base_url
         self._timeout_secs = timeout_secs
+        self._min_confidence = min_confidence
 
     def can_generate_metrics(self) -> bool:
         """Check if the service can generate processing metrics.
@@ -127,7 +133,11 @@ class SuprsonicSTTService(SegmentedSTTService):
             await self._handle_transcription(text, True, language)
             if not text:
                 return
-            if isinstance(confidence, (int, float)) and confidence < MIN_CONFIDENCE:
+            if (
+                self._min_confidence is not None
+                and isinstance(confidence, (int, float))
+                and (confidence < self._min_confidence)
+            ):
                 logger.debug(f"{self}: dropped a transcript at {confidence:.2f} confidence: [{text}]")
                 return
             logger.debug(f"{self}: Transcription: [{text}]")
@@ -139,6 +149,11 @@ class SuprsonicSTTService(SegmentedSTTService):
                 result=data,
             )
         except SuprsonicError as e:
+            if e.status == 400 and e.detail.startswith(NO_SPEECH):
+                # A segment the VAD let through that holds no words (a breath, a click): nothing was said, and
+                # Suprsonic charged nothing for it.
+                logger.debug(f"{self}: no speech in a segment")
+                return
             yield ErrorFrame(error=f"{self} error: {e}")
         except Exception as e:
             yield ErrorFrame(error=f"{self} error: {type(e).__name__}: {e}")

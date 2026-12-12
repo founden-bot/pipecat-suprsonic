@@ -81,6 +81,7 @@ async def test_an_error_carries_the_api_reason_never_the_key():
         with pytest.raises(SuprsonicError) as caught:
             await _client.suprsonic_post(session, str(server.make_url("/v1")), "/x", KEY, {}, 5)
     assert "Bad input" in str(caught.value) and KEY not in str(caught.value)
+    assert caught.value.status == 400 and caught.value.detail == "key *** rejected"
     await server.close()
 
 
@@ -143,9 +144,10 @@ async def _stt_frames(service: SuprsonicSTTService, audio: bytes) -> list:
     return [frame async for frame in service.run_stt(audio)]
 
 
-async def test_stt_drops_unsure_transcripts_and_pushes_sure_ones(monkeypatch):
+async def test_stt_keeps_every_transcript_unless_a_minimum_confidence_is_set(monkeypatch):
     answers = iter(
         [
+            {"transcript": "Notion", "confidence": 0.43},
             {"transcript": "maybe", "confidence": 0.3},
             {"transcript": "Hello there.", "confidence": 0.97, "language": "en"},
         ]
@@ -158,9 +160,31 @@ async def test_stt_drops_unsure_transcripts_and_pushes_sure_ones(monkeypatch):
     monkeypatch.setattr(stt, "suprsonic_post", fake_post)
     async with aiohttp.ClientSession() as session:
         service = SuprsonicSTTService(aiohttp_session=session, api_key=KEY)
+        frames = await _stt_frames(service, b"RIFF")
+        assert isinstance(frames[0], TranscriptionFrame) and frames[0].text == "Notion"
+        strict = SuprsonicSTTService(aiohttp_session=session, api_key=KEY, min_confidence=0.5)
+        assert await _stt_frames(strict, b"RIFF") == []
+        frames = await _stt_frames(strict, b"RIFF")
+    assert isinstance(frames[0], TranscriptionFrame) and frames[0].text == "Hello there."
+
+
+async def test_stt_reads_a_segment_without_speech_as_silence_and_other_failures_as_errors(monkeypatch):
+    failures = iter(
+        [
+            SuprsonicError("HTTP 400", 400, "No speech was found in this audio (only music, silence or noise)."),
+            SuprsonicError("HTTP 502", 502, "A provider issue."),
+        ]
+    )
+
+    async def failing(*_args, **_kwargs):
+        raise next(failures)
+
+    monkeypatch.setattr(stt, "suprsonic_post", failing)
+    async with aiohttp.ClientSession() as session:
+        service = SuprsonicSTTService(aiohttp_session=session, api_key=KEY)
         assert await _stt_frames(service, b"RIFF") == []
         frames = await _stt_frames(service, b"RIFF")
-    assert isinstance(frames[0], TranscriptionFrame) and frames[0].text == "Hello there."
+    assert len(frames) == 1 and isinstance(frames[0], ErrorFrame)
 
 
 class _Params(SimpleNamespace):
@@ -183,7 +207,7 @@ async def test_tools_shape_answers_for_the_llm_and_report_failures(monkeypatch):
         params = _Params(function_name="verify_email")
         await kit.verify_email(cast(FunctionCallParams, params), "a@b.example")
         assert params.result == {"error": "Suprsonic answered HTTP 502"}
-        assert [f.__name__ for f in kit.functions] == list(tools.TOOL_NAMES)
+        assert [getattr(f, "__name__", None) for f in kit.functions] == list(tools.TOOL_NAMES)
         with pytest.raises(ValueError):
             kit.select("nope")
 

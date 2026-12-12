@@ -15,7 +15,17 @@ CREDITS_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=
 
 
 class SuprsonicError(Exception):
-    """A Suprsonic request failed. The message says why and never contains the API key."""
+    """A Suprsonic request failed. The message says why and never contains the API key.
+
+    Attributes:
+        status: The HTTP status Suprsonic answered, or None when no answer came.
+        detail: Suprsonic's own words for the failure ("" when it gave none).
+    """
+
+    def __init__(self, message: str, status: int | None = None, detail: str = ""):
+        super().__init__(message)
+        self.status = status
+        self.detail = detail
 
 
 def resolve_api_key(api_key: str | None) -> str:
@@ -46,6 +56,12 @@ def _error_detail(body: Any) -> str:
     if isinstance(error, dict):
         return ": ".join(str(error[k]) for k in ("title", "detail") if error.get(k))
     return str(error or "")
+
+
+def _said(body: Any) -> str:
+    """The error's own detail, the words Suprsonic wrote for the caller."""
+    error = body.get("error") if isinstance(body, dict) else None
+    return str(error.get("detail") or "") if isinstance(error, dict) else ""
 
 
 async def suprsonic_post(
@@ -92,10 +108,13 @@ async def suprsonic_post(
         raise SuprsonicError(f"Could not reach Suprsonic: {type(exc).__name__}") from exc
 
     detail = _error_detail(answer).replace(api_key, "***")
+    said = _said(answer).replace(api_key, "***")
     if status == 402:
-        raise SuprsonicError(f"The Suprsonic key is out of credits; top up at {CREDITS_URL}")
+        raise SuprsonicError(f"The Suprsonic key is out of credits; top up at {CREDITS_URL}", status, said)
     if status >= 400:
-        raise SuprsonicError(f"Suprsonic answered HTTP {status}" + (f": {detail}" if detail else ""))
+        raise SuprsonicError(f"Suprsonic answered HTTP {status}" + (f": {detail}" if detail else ""), status, said)
     if not isinstance(answer, dict) or answer.get("success") is False or not isinstance(answer.get("data"), dict):
-        raise SuprsonicError("Suprsonic could not complete the request" + (f": {detail}" if detail else ""))
+        raise SuprsonicError(
+            "Suprsonic could not complete the request" + (f": {detail}" if detail else ""), status, said
+        )
     return answer["data"]
