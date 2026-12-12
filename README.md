@@ -1,0 +1,108 @@
+# pipecat-suprsonic
+
+[Suprsonic](https://suprsonic.ai/integrations/pipecat?utm_source=pypi&utm_medium=pipecat&utm_campaign=readme) services for [Pipecat](https://github.com/pipecat-ai/pipecat) voice agents, on one API key:
+
+- **`SuprsonicSTTService`**: speech-to-text. Each speech segment the pipeline's VAD detects is transcribed by Suprsonic (Deepgram underneath), with transcripts under 50% confidence dropped.
+- **`SuprsonicHttpTTSService`**: text-to-speech. Raw 16-bit PCM from Deepgram Aura voices, with ElevenLabs as the fallback when Deepgram fails.
+- **`SuprsonicTools`**: live web data the agent's LLM can call mid-conversation: `web_search` (a short answer with its sources), `find_places` (Google Maps places with address, rating, phone and hours), `read_web_page`, `lookup_company` and `verify_email`.
+
+This integration is built and maintained by Suprsonic, the company behind the API (support@suprsonic.ai).
+
+## Installation
+
+```bash
+pip install pipecat-suprsonic
+```
+
+## Prerequisites
+
+A Suprsonic API key: get one with free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=pypi&utm_medium=pipecat&utm_campaign=readme) and set it as `SUPRSONIC_API_KEY` (or pass `api_key=`).
+
+## Usage with a Pipecat pipeline
+
+```python
+import aiohttp
+from pipecat.pipeline.pipeline import Pipeline
+from pipecat.processors.aggregators.llm_context import LLMContext
+from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.services.openai.llm import OpenAILLMService
+
+from pipecat_suprsonic import SuprsonicHttpTTSService, SuprsonicSTTService, SuprsonicTools
+
+async with aiohttp.ClientSession() as session:
+    stt = SuprsonicSTTService(aiohttp_session=session)
+    tts = SuprsonicHttpTTSService(
+        aiohttp_session=session,
+        settings=SuprsonicHttpTTSService.Settings(voice="aura-2-thalia-en"),
+    )
+    tools = SuprsonicTools(aiohttp_session=session)
+
+    llm = OpenAILLMService(api_key="...")
+    context = LLMContext(tools=tools.functions)  # or tools.select("web_search", "find_places")
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+
+    pipeline = Pipeline([
+        transport.input(),
+        stt,
+        user_aggregator,
+        llm,
+        tts,
+        transport.output(),
+        assistant_aggregator,
+    ])
+```
+
+Each service also works on its own, beside other providers' services.
+
+### SuprsonicSTTService
+
+| Parameter | Default | |
+|---|---|---|
+| `aiohttp_session` | required | Shared aiohttp session. |
+| `api_key` | `SUPRSONIC_API_KEY` | |
+| `sample_rate` | pipeline's rate | Input sample rate. |
+| `settings` | `Settings(language=Language.EN)` | The spoken language, updatable at runtime. |
+
+### SuprsonicHttpTTSService
+
+| Parameter | Default | |
+|---|---|---|
+| `aiohttp_session` | required | Shared aiohttp session. |
+| `api_key` | `SUPRSONIC_API_KEY` | |
+| `provider` | `auto` | `auto` (Deepgram Aura, then ElevenLabs), `deepgram` or `elevenlabs`. |
+| `sample_rate` | pipeline's rate | Audio comes at 8000, 16000 or 24000 Hz; other rates are asked for at 24000 Hz and resampled. |
+| `settings` | `Settings(voice="aura-2-thalia-en")` | A Deepgram Aura voice model, or an ElevenLabs voice ID with `provider="elevenlabs"`. |
+
+### SuprsonicTools
+
+`SuprsonicTools(aiohttp_session=session)` takes `country` (search results, default `us`), `page_mode` (`fast`, `standard` or `thorough` page reading) and `max_page_chars`. `tools.functions` returns every tool as Pipecat direct functions; `tools.select(...)` returns some. A tool that fails answers `{"error": ...}` so the agent can say it could not look it up.
+
+## Run the example
+
+[`examples/voice-suprsonic.py`](examples/voice-suprsonic.py) is a voice agent with Suprsonic STT, TTS and tools and an OpenAI LLM, run with Pipecat's development runner:
+
+```bash
+pip install "pipecat-suprsonic[example]"
+export SUPRSONIC_API_KEY=omk_...
+export OPENAI_API_KEY=sk-...
+python examples/voice-suprsonic.py
+```
+
+Open http://localhost:7860/client and ask "What's the weather in Lisbon today?" or "Find me a coffee place near Union Square in San Francisco". Talk over the bot to interrupt it.
+
+## Credits
+
+Failed calls cost nothing. Per call: speech-to-text 2 credits, text-to-speech 2, `web_search` 2, `find_places` 2, `read_web_page` 1 (fast) or 2, `lookup_company` 3, `verify_email` 1. Credits are bought once, with no subscription, and never expire: [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), [$25 for 2,000](https://suprsonic.ai/get-api-key?buy_pack=builder_2000&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), or a [$25 balance priced per 1,000 calls](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme).
+
+## Compatibility
+
+Tested with Pipecat v1.18.0 on Python 3.12. Requires `pipecat-ai>=1.14,<2`.
+
+## Tests
+
+```bash
+pip install -e . pytest pytest-asyncio
+pytest tests   # with SUPRSONIC_API_KEY set, the live tests also run (about 15 credits)
+```
+
+API reference: https://suprsonic.ai/docs/api. Issues: https://github.com/founden-bot/pipecat-suprsonic/issues. Contact: support@suprsonic.ai.

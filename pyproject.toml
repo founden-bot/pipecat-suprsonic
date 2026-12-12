@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pipecat-suprsonic"
+version = "0.1.0"
+description = "Suprsonic for Pipecat voice agents: speech-to-text, text-to-speech, and live web search, places, page reading and company tools on one API key."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Suprsonic", email = "support@suprsonic.ai" }]
+keywords = ["pipecat", "suprsonic", "voice-agent", "speech-to-text", "text-to-speech", "tts", "stt", "web-search", "function-calling"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["pipecat-ai>=1.14,<2", "aiohttp>=3.11"]
+
+[project.optional-dependencies]
+example = ["pipecat-ai[openai,webrtc,runner]>=1.14,<2", "python-dotenv>=1.0"]
+
+[project.urls]
+Homepage = "https://suprsonic.ai/integrations/pipecat?utm_source=pypi&utm_medium=pipecat"
+Documentation = "https://github.com/founden-bot/pipecat-suprsonic#readme"
+Source = "https://github.com/founden-bot/pipecat-suprsonic"
+Issues = "https://github.com/founden-bot/pipecat-suprsonic/issues"
+Changelog = "https://github.com/founden-bot/pipecat-suprsonic/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pipecat_suprsonic"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
