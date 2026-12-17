@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipecat-suprsonic"
-version = "0.1.0"
+version = "0.1.1"
 description = "Suprsonic for Pipecat voice agents: speech-to-text, text-to-speech, and live web search, places, page reading and company tools on one API key."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,6 +24,8 @@ example = ["pipecat-ai[openai,webrtc,runner]>=1.14,<2", "python-dotenv>=1.0"]
 
 [project.urls]
 Homepage = "https://suprsonic.ai/integrations/pipecat?utm_source=pypi&utm_medium=pipecat"
+Pricing = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=pypi&utm_medium=pipecat"
+Pay-Per-Call = "https://suprsonic.ai/pay-per-call"
 Documentation = "https://github.com/founden-bot/pipecat-suprsonic#readme"
 Source = "https://github.com/founden-bot/pipecat-suprsonic"
 Issues = "https://github.com/founden-bot/pipecat-suprsonic/issues"
