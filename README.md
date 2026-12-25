@@ -107,7 +107,7 @@ Open http://localhost:7860/client and ask "What's the weather in Lisbon today?" 
 
 Failed calls cost nothing. Per call: speech-to-text 2 credits, text-to-speech 2, `web_search` 2, `find_places` 2, `read_web_page` 1 (fast) or 2, `lookup_company` 3, `verify_email` 1. Credits are bought once, with no subscription, and never expire: [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), [$25 for 2,000](https://suprsonic.ai/get-api-key?buy_pack=builder_2000&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), or a [$25 balance priced per 1,000 calls](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme).
 
-Need keyless pay-per-call for autonomous agents? All 26 capabilities (including STT, TTS, subtitles, search, and scraping) are also live at [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) ($0.01 to $0.09/call via x402 Base USDC or Stripe MPP).
+Need keyless pay-per-call for autonomous agents? All 28 capabilities (including speaker-diarized transcription, STT, TTS, subtitles, video download & clipping, ad breakdown, search, and scraping) are also live at [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) ($0.01 to $0.18/call via x402 Base USDC or Stripe MPP).
 
 ## Compatibility
 
@@ -128,7 +128,7 @@ API reference: https://suprsonic.ai/docs/api. Issues: https://github.com/founden
 - **Remote MCP Server**: `https://suprsonic.ai/v1/mcp` (OAuth 2.1 / API key; Official MCP Registry: `ai.suprsonic/mcp`).
 - **Keyless x402 / MPP MCP Server**: `POST https://suprsonic.ai/api/pay/mcp` (no signup or API key; `initialize` & `tools/list` free, unpaid `tools/call` returns HTTP 402 Base USDC / Tempo USDC.e).
 - **A2A v0.3 Agent Endpoint**: `https://suprsonic.ai/a2a` (`/.well-known/agent-card.json`, verified on A2A Registry & Agentry).
-- **26 Keyless HTTP 402 Endpoints**: `$0.01-$0.09/call` via x402 (Base USDC) and Stripe MPP ([catalog](https://suprsonic.ai/pay-per-call) | [x402 v2 Bazaar](https://suprsonic.ai/discovery/resources)).
+- **28 Keyless HTTP 402 Endpoints**: `$0.01-$0.18/call` via x402 (Base USDC) and Stripe MPP ([catalog](https://suprsonic.ai/pay-per-call) | [x402 v2 Bazaar](https://suprsonic.ai/discovery/resources)).
 
 ## December 2026 Developer Guides & Benchmarks
 
