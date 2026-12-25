@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Suprsonic Voice AI (TTS, STT, Search) for Pipecat",
+  "description": "Single-key unified API and hosted MCP server (28 tools: Google Search, Maps, Markdown scrape, email verification, company enrichment, voice TTS/STT, video download & ad breakdown) for AI agents.",
+  "folders": [
+    "."
+  ],
+  "excludeFolders": [
+    "node_modules",
+    "dist",
+    ".git",
+    "__pycache__"
+  ]
+}
