@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipecat-suprsonic"
-version = "0.1.1"
+version = "0.1.4"
 description = "Suprsonic for Pipecat voice agents: speech-to-text, text-to-speech, and live web search, places, page reading and company tools on one API key."
 readme = "README.md"
 requires-python = ">=3.11"
