@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 import aiohttp
@@ -28,23 +29,32 @@ class SuprsonicError(Exception):
         self.detail = detail
 
 
+def _saved_key() -> str:
+    try:
+        root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        return (root / "suprsonic" / "key").read_text(encoding="utf-8").strip()
+    except (OSError, ValueError, RuntimeError):
+        return ""
+
+
 def resolve_api_key(api_key: str | None) -> str:
-    """Return the given API key, or ``SUPRSONIC_API_KEY`` from the environment.
+    """Return the given API key, ``SUPRSONIC_API_KEY``, or the key saved by ``uvx suprsonic login``.
 
     Args:
-        api_key: An explicit key, or None to read the environment.
+        api_key: An explicit key, or None to read the environment or ~/.config/suprsonic/key.
 
     Returns:
         The key.
 
     Raises:
-        ValueError: When neither is set.
+        ValueError: When none is set.
     """
-    key = api_key or os.getenv("SUPRSONIC_API_KEY", "")
+    key = (api_key or os.getenv("SUPRSONIC_API_KEY") or _saved_key()).strip()
     if not key:
         raise ValueError(
-            "A Suprsonic API key is required: pass api_key or set SUPRSONIC_API_KEY "
-            "(get one with free credits at https://suprsonic.ai/get-api-key)."
+            "A Suprsonic API key is required: run `uvx suprsonic login` (25 free credits, no card, saves "
+            "~/.config/suprsonic/key), pass api_key, or set SUPRSONIC_API_KEY "
+            "(https://suprsonic.ai/get-api-key?utm_source=pypi&utm_medium=pipecat)."
         )
     return key
 
@@ -56,6 +66,13 @@ def _error_detail(body: Any) -> str:
     if isinstance(error, dict):
         return ": ".join(str(error[k]) for k in ("title", "detail") if error.get(k))
     return str(error or "")
+
+
+def _top_up_link(body: Any) -> str:
+    """The checkout the API's refusal links to, which opens without signing in; else the pack's page."""
+    refusal = (body.get("error") or body.get("detail")) if isinstance(body, dict) else None
+    link = refusal.get("payment_url") if isinstance(refusal, dict) else None
+    return str(link or CREDITS_URL)
 
 
 def _said(body: Any) -> str:
@@ -110,7 +127,7 @@ async def suprsonic_post(
     detail = _error_detail(answer).replace(api_key, "***")
     said = _said(answer).replace(api_key, "***")
     if status == 402:
-        raise SuprsonicError(f"The Suprsonic key is out of credits; top up at {CREDITS_URL}", status, said)
+        raise SuprsonicError(f"The Suprsonic key is out of credits; top up at {_top_up_link(answer)}", status, said)
     if status >= 400:
         raise SuprsonicError(f"Suprsonic answered HTTP {status}" + (f": {detail}" if detail else ""), status, said)
     if not isinstance(answer, dict) or answer.get("success") is False or not isinstance(answer.get("data"), dict):
