@@ -3,7 +3,7 @@
 Use **one Suprsonic API key (`omk_...`)** across **MCP servers, n8n, Make.com, Zapier, Google ADK (Gemini), OpenAI Agents SDK, Claude Code, Cursor, LangChain/LangGraph, CrewAI, Haystack, Pipecat, Dify, and PydanticAI**.
 
 - **Get an API key (25 free credits, no card required):** https://suprsonic.ai/get-api-key
-- **Non-expiring one-time credit packs:** $9 Starter Pack (500 credits), $25 Builder Pack (2,000 credits), $29 Developer Pack (2,500 credits), up to $250 Growth Pack (23,000 credits) at https://suprsonic.ai/plans
+- **One-time credit packs (valid for 12 months):** $9 Starter Pack (500 credits), $25 Builder Pack (2,000 credits), $29 Developer Pack (2,500 credits), up to $250 Growth Pack (23,000 credits) at https://suprsonic.ai/plans
 - **Recurring API plan:** Pro at $29/mo with optional auto-top-up at https://suprsonic.ai/plans
 - **Keyless pay-per-call (x402 Base USDC & Stripe MPP Tempo USDC.e):** 28 endpoints ($0.01-$0.18/call, no signup) at https://suprsonic.ai/pay-per-call
 

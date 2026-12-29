@@ -105,7 +105,7 @@ Open http://localhost:7860/client and ask "What's the weather in Lisbon today?" 
 
 ## Credits
 
-Failed calls cost nothing. Per call: speech-to-text 2 credits, text-to-speech 2, `web_search` 2, `find_places` 2, `read_web_page` 1 (fast) or 2, `lookup_company` 3, `verify_email` 1. Credits are bought once, with no subscription, and never expire: [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), [$25 for 2,000](https://suprsonic.ai/get-api-key?buy_pack=builder_2000&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), or a [$25 balance priced per 1,000 calls](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme).
+Failed calls cost nothing. Per call: speech-to-text 2 credits, text-to-speech 2, `web_search` 2, `find_places` 2, `read_web_page` 1 (fast) or 2, `lookup_company` 3, `verify_email` 1. Credits are bought once, with no subscription, and are valid for 12 months: [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), [$25 for 2,000](https://suprsonic.ai/get-api-key?buy_pack=builder_2000&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme), or a [$25 balance priced per 1,000 calls](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=pypi&utm_medium=pipecat&utm_campaign=readme).
 
 Need keyless pay-per-call for autonomous agents? All 28 capabilities (including speaker-diarized transcription, STT, TTS, subtitles, video download & clipping, ad breakdown, search, and scraping) are also live at [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) ($0.01 to $0.18/call via x402 Base USDC or Stripe MPP).
 
